@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Carnet MoMo</title>
+<meta name="theme-color" content="#1B2A24" />
+<meta name="description" content="Suivi des opérations mobile money au Bénin" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F0E6;
+    --paper: #FBF9F3;
+    --card: #FFFEFB;
+    --ink: #1B2A24;
+    --ink-soft: #5B5548;
+    --muted: #9C9585;
+    --line: #DDD4BC;
+    --line-soft: #E4DCC8;
+    --green: #2E7D5B;
+    --terracotta: #B5502F;
+    --amber: #8C6D1F;
+    --tab-off: #EEE8D8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter', sans-serif; color: var(--ink); }
+  .ledger-num { font-family: 'Space Mono', monospace; }
+  .ledger-display { font-family: 'Fraunces', serif; }
+  #app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--paper); padding-bottom: 40px; }
+  .header { background: var(--ink); color: var(--bg); padding: 32px 24px 24px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 24px; margin: 0; font-weight: 600; }
+  .header p { font-size: 12px; margin: 4px 0 0; color: #9FB3A8; }
+  .wallet-badge { width: 40px; height: 40px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tabs { display: flex; gap: 8px; padding: 16px 16px 0; }
+  .tab-btn { flex: 1; padding: 10px 0; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; background: var(--tab-off); color: var(--ink-soft); }
+  .tab-btn.active { background: var(--ink); color: var(--bg); }
+  .content { padding: 24px 20px 0; }
+  label.field-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: block; margin-bottom: 4px; }
+  .field { margin-bottom: 16px; }
+  input[type=text], input[type=tel], input[type=number], input[type=date], input[type=month] {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff;
+    font-family: inherit; font-size: 15px; color: var(--ink); outline: none;
+  }
+  input:focus { border-color: var(--green); }
+  .reseau-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .reseau-btn { padding: 10px 6px; border-radius: 8px; border: 2px solid var(--line); background: #fff; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); }
+  .reseau-btn .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .type-btn { padding: 12px 0; border-radius: 8px; border: 2px solid var(--line); background: #fff; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-soft); }
+  .submit-btn { width: 100%; margin-top: 8px; padding: 13px 0; border-radius: 8px; border: none; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 15px; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .search-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .search-wrap { position: relative; flex: 1; }
+  .search-wrap input { padding-left: 32px; padding-right: 32px; font-size: 14px; }
+  .search-wrap .icon-left { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .search-wrap .icon-right { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 2px; }
+  .csv-btn { padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 14px; font-family: inherit; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink); flex-shrink: 0; }
+  .csv-btn:disabled { opacity: 0.4; cursor: default; }
+  .ledger-list { border-radius: 8px; overflow: hidden; border: 1px solid var(--line-soft); background-image: repeating-linear-gradient(to bottom, transparent, transparent 43px, var(--line-soft) 43px, var(--line-soft) 44px); }
+  .ledger-row { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; height: 44px; background: var(--card); }
+  .ledger-row .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ledger-row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .ledger-row .num { font-size: 12px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ledger-row .meta { font-size: 10px; margin: 0; color: var(--muted); }
+  .ledger-row .right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .ledger-row .amount { font-size: 12px; font-weight: 600; }
+  .ledger-row .del-btn { background: none; border: none; cursor: pointer; padding: 4px; display: flex; }
+  .empty { text-align: center; padding: 56px 0; color: var(--muted); font-size: 14px; }
+  .mode-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .mode-btn { flex: 1; padding: 8px 0; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--tab-off); color: var(--ink-soft); }
+  .mode-btn.active { background: var(--ink); color: var(--bg); }
+  .bilan-header { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; }
+  .bilan-header p { font-family: 'Fraunces', serif; font-size: 14px; color: var(--ink-soft); margin: 0; }
+  .caisse-card { border-radius: 12px; border: 1px solid var(--line-soft); background: var(--card); padding: 16px; margin-bottom: 16px; }
+  .caisse-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .caisse-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-soft); }
+  .caisse-footer .label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .caisse-footer .val { font-size: 16px; font-weight: 700; color: var(--amber); }
+  .caisse-hint { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .bilan-card { border-radius: 12px; border: 1px solid var(--line-soft); background: var(--card); padding: 16px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+  .bilan-card .left { display: flex; align-items: center; gap: 8px; }
+  .bilan-card .lbl { font-size: 12px; font-weight: 600; color: var(--ink-soft); margin: 0; }
+  .bilan-card .cnt { font-size: 10px; color: var(--muted); margin: 0; }
+  .bilan-card .amt { font-size: 16px; font-weight: 700; }
+  .general-card { border-radius: 12px; background: var(--ink); padding: 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .general-card .sub { font-size: 11px; color: #9FB3A8; margin: 0; }
+  .general-card .val { font-size: 24px; font-weight: 700; color: var(--bg); margin: 4px 0 0; }
+  svg { display: block; }
+  .install-banner { display: none; margin: 12px 20px 0; padding: 10px 12px; border-radius: 8px; background: #E9F3EC; border: 1px solid #BFDFC9; font-size: 12px; color: #1B2A24; align-items: center; justify-content: space-between; gap: 8px; }
+  .install-banner.show { display: flex; }
+  .install-banner button { background: var(--green); color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 600; font-size: 12px; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="install-banner" id="installBanner">
+  <span>Installer Carnet MoMo sur cet appareil ?</span>
+  <button id="installBtn">Installer</button>
+</div>
+
+<script>
+/* ---------- Icônes SVG minimalistes (remplacent lucide-react) ---------- */
+const ICONS = {
+  wallet: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
+  plus: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+  trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B5A98F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+  up: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B5502F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 7-10 10"/><path d="M17 17H7V7"/></svg>`,
+  down: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E7D5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10"/><path d="M7 17V7h10"/></svg>`,
+  phone: (c) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>`,
+  calDay: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>`,
+  calRange: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>`,
+  search: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9C9585" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+  x: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9C9585" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+  download: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>`,
+  banknote: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C6D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>`,
+};
+
+/* ---------- Données ---------- */
+const RESEAUX = [
+  { id: "mtn", label: "MTN Money", color: "#F7C11B" },
+  { id: "moov", label: "Moov Money", color: "#2C5CE5" },
+  { id: "celtiis", label: "Celtiis Cash", color: "#E0342C" },
+  { id: "autre", label: "Autre", color: "#8C8577" },
+];
+const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const LS_TX = "momo-transactions";
+const LS_CAISSE = "momo-ouvertures-caisse";
+
+/* ---------- Etat ---------- */
+let state = {
+  tab: "nouvelle",
+  transactions: JSON.parse(localStorage.getItem(LS_TX) || "[]"),
+  ouvertures: JSON.parse(localStorage.getItem(LS_CAISSE) || "{}"),
+  form: { date: todayISO(), numero: "", reseau: "mtn", type: "depot", montant: "" },
+  bilanMode: "jour",
+  bilanJour: todayISO(),
+  bilanMois: monthISO(),
+  searchQuery: "",
+};
+
+/* ---------- Helpers ---------- */
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function monthISO() { return todayISO().slice(0, 7); }
+function fmtFCFA(n) { return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n || 0)) + " FCFA"; }
+function fmtDateLong(iso) { return new Date(iso + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+function fmtMonthLong(iso) { const [y, m] = iso.split("-"); return `${MOIS_FR[parseInt(m, 10) - 1]} ${y}`; }
+function reseauInfo(id) { return RESEAUX.find((r) => r.id === id) || RESEAUX[RESEAUX.length - 1]; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+function saveTransactions() { localStorage.setItem(LS_TX, JSON.stringify(state.transactions)); }
+function saveOuvertures() { localStorage.setItem(LS_CAISSE, JSON.stringify(state.ouvertures)); }
+
+function computeTotals(list) {
+  const depots = list.filter((t) => t.type === "depot");
+  const retraits = list.filter((t) => t.type === "retrait");
+  const sum = (l) => l.reduce((acc, t) => acc + t.montant, 0);
+  return {
+    depots: { count: depots.length, total: sum(depots) },
+    retraits: { count: retraits.length, total: sum(retraits) },
+    general: { count: list.length, total: sum(depots) + sum(retraits) },
+  };
+}
+
+function toCSV(list) {
+  const header = ["Date", "Numéro", "Réseau", "Type", "Montant (FCFA)"];
+  const rows = list.map((t) => [t.date, t.numero, reseauInfo(t.reseau).label, t.type === "depot" ? "Dépôt" : "Retrait", Math.round(t.montant)]);
+  const lines = [header, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";"));
+  return "\uFEFF" + lines.join("\r\n");
+}
+function downloadCSV(list, filename) {
+  if (!list.length) return;
+  const blob = new Blob([toCSV(list)], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="header">
+      <div>
+        <h1 class="ledger-display">Carnet MoMo</h1>
+        <p>Suivi des opérations mobile money · Bénin</p>
+      </div>
+      <div class="wallet-badge">${ICONS.wallet.replace('currentColor', '#F4F0E6')}</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn ${state.tab === "nouvelle" ? "active" : ""}" data-tab="nouvelle">Nouvelle</button>
+      <button class="tab-btn ${state.tab === "historique" ? "active" : ""}" data-tab="historique">Historique</button>
+      <button class="tab-btn ${state.tab === "bilan" ? "active" : ""}" data-tab="bilan">Bilan</button>
+    </div>
+    <div class="content">
+      ${state.tab === "nouvelle" ? renderNouvelle() : ""}
+      ${state.tab === "historique" ? renderHistorique() : ""}
+      ${state.tab === "bilan" ? renderBilan() : ""}
+    </div>
+  `;
+  attachEvents();
+}
+
+function renderNouvelle() {
+  const f = state.form;
+  return `
+    <form id="txForm">
+      <div class="field">
+        <label class="field-label">Date</label>
+        <input type="date" id="f-date" required value="${f.date}" />
+      </div>
+      <div class="field">
+        <label class="field-label">Numéro du client</label>
+        <input type="tel" id="f-numero" required placeholder="Ex: 01 97 00 00 00" class="ledger-num" value="${escapeHtml(f.numero)}" />
+      </div>
+      <div class="field">
+        <label class="field-label">Réseau</label>
+        <div class="reseau-grid">
+          ${RESEAUX.map((r) => `
+            <button type="button" class="reseau-btn" data-reseau="${r.id}"
+              style="border-color:${f.reseau === r.id ? r.color : "var(--line)"};background:${f.reseau === r.id ? r.color + "22" : "#fff"};">
+              ${ICONS.phone(r.color)}${r.label}
+            </button>`).join("")}
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Type d'opération</label>
+        <div class="type-grid">
+          <button type="button" class="type-btn" data-type="depot"
+            style="border-color:${f.type === "depot" ? "#2E7D5B" : "var(--line)"};background:${f.type === "depot" ? "#2E7D5B15" : "#fff"};color:${f.type === "depot" ? "var(--ink)" : "var(--ink-soft)"};">
+            ${ICONS.down} Dépôt
+          </button>
+          <button type="button" class="type-btn" data-type="retrait"
+            style="border-color:${f.type === "retrait" ? "#B5502F" : "var(--line)"};background:${f.type === "retrait" ? "#B5502F15" : "#fff"};color:${f.type === "retrait" ? "var(--ink)" : "var(--ink-soft)"};">
+            ${ICONS.up} Retrait
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Montant (FCFA)</label>
+        <input type="number" id="f-montant" required min="1" step="1" placeholder="0" class="ledger-num" style="font-size:18px;" value="${escapeHtml(f.montant)}" />
+      </div>
+      <button type="submit" class="submit-btn">${ICONS.plus} Enregistrer l'opération</button>
+    </form>
+  `;
+}
+
+function getFiltered() {
+  const sorted = [...state.transactions].sort((a, b) => b.createdAt - a.createdAt);
+  const q = state.searchQuery.trim().replace(/\s+/g, "");
+  if (!q) return sorted;
+  return sorted.filter((t) => t.numero.replace(/\s+/g, "").includes(q));
+}
+
+function renderHistorique() {
+  const filtered = getFiltered();
+  return `
+    <div class="search-row">
+      <div class="search-wrap">
+        <span class="icon-left">${ICONS.search}</span>
+        <input type="tel" id="searchInput" placeholder="Rechercher un numéro…" class="ledger-num" value="${escapeHtml(state.searchQuery)}" />
+        ${state.searchQuery ? `<button class="icon-right" id="clearSearch">${ICONS.x}</button>` : ""}
+      </div>
+      <button class="csv-btn" id="exportHistorique" ${filtered.length === 0 ? "disabled" : ""}>${ICONS.download} CSV</button>
+    </div>
+    ${filtered.length === 0
+      ? `<div class="empty">${state.searchQuery ? "Aucune opération pour ce numéro." : "Aucune opération enregistrée pour l'instant."}</div>`
+      : `<div class="ledger-list">
+          ${filtered.map((t) => {
+            const r = reseauInfo(t.reseau);
+            return `
+            <div class="ledger-row">
+              <div class="left">
+                <span class="dot" style="background:${r.color}"></span>
+                <div style="min-width:0;">
+                  <p class="num ledger-num">${escapeHtml(t.numero)}</p>
+                  <p class="meta">${t.date} · ${r.label}</p>
+                </div>
+              </div>
+              <div class="right">
+                <span class="amount ledger-num" style="color:${t.type === "depot" ? "#2E7D5B" : "#B5502F"}">
+                  ${t.type === "depot" ? "+" : "−"}${fmtFCFA(t.montant)}
+                </span>
+                <button class="del-btn" data-del="${t.id}">${ICONS.trash}</button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>`
+    }
+  `;
+}
+
+function renderBilan() {
+  const list = state.bilanMode === "jour"
+    ? state.transactions.filter((t) => t.date === state.bilanJour)
+    : state.transactions.filter((t) => t.date.slice(0, 7) === state.bilanMois);
+  const totals = computeTotals(list);
+  const ouvertureVal = state.ouvertures[state.bilanJour];
+  const ouvertureInput = ouvertureVal !== undefined && ouvertureVal !== "" ? String(ouvertureVal) : "";
+  const ouvertureNum = parseFloat(ouvertureInput) || 0;
+  const soldeCaisse = ouvertureNum + totals.depots.total - totals.retraits.total;
+
+  return `
+    <div class="mode-row">
+      <button class="mode-btn ${state.bilanMode === "jour" ? "active" : ""}" data-mode="jour">${ICONS.calDay} Journalier</button>
+      <button class="mode-btn ${state.bilanMode === "mois" ? "active" : ""}" data-mode="mois">${ICONS.calRange} Mensuel</button>
+    </div>
+    ${state.bilanMode === "jour"
+      ? `<input type="date" id="bilanJourInput" value="${state.bilanJour}" />`
+      : `<input type="month" id="bilanMoisInput" value="${state.bilanMois}" />`
+    }
+    <div class="bilan-header">
+      <p>${state.bilanMode === "jour" ? fmtDateLong(state.bilanJour) : fmtMonthLong(state.bilanMois)}</p>
+      <button class="csv-btn" id="exportBilan" style="font-size:12px;padding:6px 10px;" ${list.length === 0 ? "disabled" : ""}>${ICONS.download} CSV</button>
+    </div>
+
+    ${state.bilanMode === "jour" ? `
+      <div class="caisse-card">
+        <div class="caisse-title">${ICONS.banknote} Caisse de la journée</div>
+        <label class="field-label" style="margin-bottom:2px;">Solde de caisse en début de journée</label>
+        <input type="number" id="ouvertureInput" placeholder="0" class="ledger-num" value="${ouvertureInput}" />
+        <div class="caisse-footer">
+          <span class="label">Solde de caisse en fin de journée</span>
+          <span class="val ledger-num">${fmtFCFA(soldeCaisse)}</span>
+        </div>
+        <p class="caisse-hint">Ouverture + dépôts reçus (espèces) − retraits payés (espèces)</p>
+      </div>
+    ` : ""}
+
+    <div class="bilan-card">
+      <div class="left">${ICONS.down}
+        <div><p class="lbl">Total des dépôts</p><p class="cnt">${totals.depots.count} opération${totals.depots.count > 1 ? "s" : ""}</p></div>
+      </div>
+      <p class="amt ledger-num" style="color:#2E7D5B;">${fmtFCFA(totals.depots.total)}</p>
+    </div>
+    <div class="bilan-card">
+      <div class="left">${ICONS.up}
+        <div><p class="lbl">Total des retraits</p><p class="cnt">${totals.retraits.count} opération${totals.retraits.count > 1 ? "s" : ""}</p></div>
+      </div>
+      <p class="amt ledger-num" style="color:#B5502F;">${fmtFCFA(totals.retraits.total)}</p>
+    </div>
+    <div class="general-card">
+      <div>
+        <p class="sub">Point général (${totals.general.count} opération${totals.general.count > 1 ? "s" : ""})</p>
+        <p class="val ledger-num">${fmtFCFA(totals.general.total)}</p>
+      </div>
+      ${ICONS.wallet.replace('width="18" height="18"', 'width="24" height="24"').replace('currentColor', '#F4F0E6')}
+    </div>
+    ${list.length === 0 ? `<div class="empty">Aucune opération sur cette période.</div>` : ""}
+  `;
+}
+
+/* ---------- Evénements ---------- */
+function attachEvents() {
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
+  });
+
+  if (state.tab === "nouvelle") {
+    document.querySelectorAll(".reseau-btn").forEach((btn) => {
+      btn.onclick = () => { state.form.reseau = btn.dataset.reseau; render(); };
+    });
+    document.querySelectorAll(".type-btn").forEach((btn) => {
+      btn.onclick = () => { state.form.type = btn.dataset.type; render(); };
+    });
+    const formEl = document.getElementById("txForm");
+    formEl.onsubmit = (e) => {
+      e.preventDefault();
+      state.form.date = document.getElementById("f-date").value;
+      state.form.numero = document.getElementById("f-numero").value;
+      state.form.montant = document.getElementById("f-montant").value;
+      const montantNum = parseFloat(state.form.montant);
+      if (!state.form.numero.trim() || !montantNum || montantNum <= 0) return;
+      state.transactions.unshift({
+        id: uid(),
+        date: state.form.date,
+        numero: state.form.numero.trim(),
+        reseau: state.form.reseau,
+        type: state.form.type,
+        montant: montantNum,
+        createdAt: Date.now(),
+      });
+      saveTransactions();
+      state.form.numero = ""; state.form.montant = "";
+      state.tab = "historique";
+      render();
+    };
+    document.getElementById("f-date").onchange = (e) => { state.form.date = e.target.value; };
+    document.getElementById("f-numero").oninput = (e) => { state.form.numero = e.target.value; };
+    document.getElementById("f-montant").oninput = (e) => { state.form.montant = e.target.value; };
+  }
+
+  if (state.tab === "historique") {
+    const searchInput = document.getElementById("searchInput");
+    searchInput.oninput = (e) => { state.searchQuery = e.target.value; render(); searchInput.focus(); searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length); };
+    const clearBtn = document.getElementById("clearSearch");
+    if (clearBtn) clearBtn.onclick = () => { state.searchQuery = ""; render(); };
+    document.getElementById("exportHistorique").onclick = () => downloadCSV(getFiltered(), `momo-historique-${todayISO()}.csv`);
+    document.querySelectorAll("[data-del]").forEach((btn) => {
+      btn.onclick = () => {
+        state.transactions = state.transactions.filter((t) => t.id !== btn.dataset.del);
+        saveTransactions();
+        render();
+      };
+    });
+  }
+
+  if (state.tab === "bilan") {
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.onclick = () => { state.bilanMode = btn.dataset.mode; render(); };
+    });
+    const jourInput = document.getElementById("bilanJourInput");
+    if (jourInput) jourInput.onchange = (e) => { state.bilanJour = e.target.value; render(); };
+    const moisInput = document.getElementById("bilanMoisInput");
+    if (moisInput) moisInput.onchange = (e) => { state.bilanMois = e.target.value; render(); };
+    const ouvertureInput = document.getElementById("ouvertureInput");
+    if (ouvertureInput) {
+      ouvertureInput.oninput = (e) => {
+        state.ouvertures[state.bilanJour] = e.target.value === "" ? "" : parseFloat(e.target.value) || 0;
+        saveOuvertures();
+        render();
+        const el = document.getElementById("ouvertureInput");
+        el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+      };
+    }
+    const list = state.bilanMode === "jour"
+      ? state.transactions.filter((t) => t.date === state.bilanJour)
+      : state.transactions.filter((t) => t.date.slice(0, 7) === state.bilanMois);
+    document.getElementById("exportBilan").onclick = () =>
+      downloadCSV(list, `momo-bilan-${state.bilanMode === "jour" ? state.bilanJour : state.bilanMois}.csv`);
+  }
+}
+
+render();
+
+/* ---------- PWA : service worker + installation ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBanner").classList.add("show");
+});
+document.getElementById("installBtn").onclick = async () => {
+  document.getElementById("installBanner").classList.remove("show");
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
+};
+</script>
+</body>
+</html>
